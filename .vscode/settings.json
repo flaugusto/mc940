@@ -1,0 +1,7 @@
+{
+  "files.associations": {
+    "*.sql": "sql",
+    "ift.h": "c",
+    "iftcompression.h": "c"
+  }
+}
