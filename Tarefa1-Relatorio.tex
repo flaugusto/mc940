@@ -1,0 +1,231 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[brazil]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+
+\title{Relatório Técnico -- Tarefa 1: Dynamic IFT}
+\author{[Flávio Augusto Pereira Cunha]}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Este relatório apresenta uma análise qualitativa e quantitativa da técnica denominada Dynamic IFT, uma versão dinâmica do algoritmo IFT. É apresentada uma breve descrição do método,
+métricas quantitativas (Dice médio) e uma comparação visual dos resultados obidos por seis variantes do algoritmo.
+\end{abstract}
+
+\section{Introdução}
+O algoritmo Dynamic IFT é uma técnica de segmentação implementada como uma variação do algoritmo de transformada de
+Imagem Floresta (Image Foresting Transform), que difrentemente da IFT padrão, estima o custo do peso das arestas de forma dinâmcia de acordo com as árvores construídas a partir de sementes pré-definidas (marcadores). 
+Assim como na IFT, cada pixel é conectado por uma relação de adjacência
+e arestas entre pixels são ponderadas por uma função de custo. Diferentes definições no cálculo do peso da aresta resultam em comportamentos de segmentação distintos. 
+
+A implementação aqui analisada fornece seis
+variantes (denotadas $w_1$ a $w_6$) que incluem três funções
+principais de estimativa de peso de arestas, sendo as outras 3 variações que consideram a distância entre os valores de intensidade dos pixels.
+
+$$
+\begin{aligned}
+& w_1(p, q)=\left\|\mu_{\mathbf{R}(\mathbf{p})}-\mathbf{I}(\mathbf{q})\right\| \\
+& w_2(p, q)=\min _{\forall r \in \mathcal{S} \mid L(r)=L(p)}\left\{\left\|\mu_{\mathbf{r}}-\mathbf{I}(\mathbf{q})\right\|\right\} \\
+& w_3(p, q)=\left\|\mu_{\mathbf{L}(\mathbf{p})}-\mathbf{I}(\mathbf{q})\right\| \\
+& w_4(p, q)=w_1(p, q)+\|\mathbf{I}(\mathbf{q})-\mathbf{I}(\mathbf{p})\| \\
+& w_5(p, q)=w_2(p, q)+\|\mathbf{I}(\mathbf{q})-\mathbf{I}(\mathbf{p})\| \\
+& w_6(p, q)=w_3(p, q)+\|\mathbf{I}(\mathbf{q})-\mathbf{I}(\mathbf{p})\|
+\end{aligned}
+$$
+
+As sementes consistem em um conjunto de pixels rotulados manualmente
+que guiam a propagação do rótulo durante o crescimento das árvores. O
+algoritmo produz como saída uma imagem de rótulos inteiros (0 = fundo,
+1 = objeto).
+
+\section{Implementação}
+Em linhas gerais a implementação foi realizada da seguinte forma (para cada imagem e variante): 
+\begin{itemize}
+  \item Lê a imagem original;
+  \item Converte a imagem para um espaço de características (no código
+  foi utilizado imagem de 3 canais do espaço LAB para coloridas);
+  \item Lê as sementes rotuladas e define uma relação de adjacência circular de $r = 1$;
+  \item Computa a floresta de caminhos ótimos a partir das sementes
+  usando uma função de custo das arestas dinamicamente; o rótulo de cada pixel é dado
+  pela raiz (seed) que conquista esse pixel;
+  \item Salva a imagem de rótulos resultado e, também uma versão colorizada para visualização.
+\end{itemize}
+
+A implementação foi feita em C, utilizando alguns métodos da biblioteca \texttt{IFT}. O código compilado espera uma pasta de imagens originais em PNG, uma pasta de sementes (no modelo da IFT) e uma pasta de saída. O programa processa todas as imagens da pasta original, gerando 6 imagens de rótulos (uma por variante) para cada imagem.
+
+As seis variantes testadas são diferentes métodos de estimativa do custo da aresta entre pixels vizinhos no momento da propagação do rótulo. Cada função de custo foi implementada
+como uma combinação de parâmetros que altera o funcionamento do algoritmo básico da IFT, variando a referência da árvore média (raízes ou rótulos) para se estimar os pesos das arestas.
+
+
+\section{Análise qualitativa das variantes}
+
+Em geral, todas as variantes apresentam bons resultados de segmentação, com exceção da variante \texttt{w3} que apresenta um comportamento mais instável, com algumas falhas visíveis na segmentação (ver Figuras \ref{fig:comparison_test_guys} e \ref{fig:comparison_test_jarro}). 
+
+As variantes $w_1$ e $w_1$ apresentaram resultados bem similares o que não era exatement o esperado. Isso pode indicar algum problema na implementação dessas variantes ou que a diferença entre elas não é tão significativa na prática.
+
+Na imagem \textit{guys} (Figura \ref{fig:comparison_test_guys}) a variante $w_4$ foi a que melhor conseguiu segmentar o objeto desejado corretamente e ficou mais próxima da implementação da Dynamic IFT original implementada no software MIse.
+
+Já na imagem \textit{jarro} (Figura \ref{fig:comparison_test_jarro}) todas apresentaram um resultado satisfatório, porém nenhum exatamente igual a implementação original. A varianete $w_4$ foi a que mais se aproximou do resultado esperado.
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/mise-out/guys-mise.png}
+    \caption{Dynamic IFT (MIse)}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/guys_w1_labeled_detailed.png}
+    \caption{w1}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/guys_w2_labeled_detailed.png}
+    \caption{w2}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/guys_w3_labeled_detailed.png}
+    \caption{w3}
+  \end{subfigure}
+
+  \vspace{0.4cm}
+
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/guys_w4_labeled_detailed.png}
+    \caption{w4}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/guys_w5_labeled_detailed.png}
+    \caption{w5}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/guys_w6_labeled_detailed.png}
+    \caption{w6}
+  \end{subfigure}
+
+  \caption{Comparação visual das segmentações (exemplo da imagem \textit{guys} do conjunto de teste) utilizando as diferentes variantes.
+  }
+  \label{fig:comparison_test_guys}
+\end{figure}
+
+
+\begin{figure}[ht]
+  \centering
+    \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/mise-out/jarro-mise.png}
+    \caption{Dynamic IFT (MIse)}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/jarro_w1_labeled_detailed.png}
+    \caption{w1}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/jarro_w2_labeled_detailed.png}
+    \caption{w2}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/jarro_w3_labeled_detailed.png}
+    \caption{w3}
+  \end{subfigure}
+
+  \vspace{0.4cm}
+
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/jarro_w4_labeled_detailed.png}
+    \caption{w4}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/jarro_w5_labeled_detailed.png}
+    \caption{w5}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.31\textwidth}
+    \includegraphics[width=\linewidth]{data/test/drawed-imgs/jarro_w6_labeled_detailed.png}
+    \caption{w6}
+  \end{subfigure}
+
+  \caption{Comparação visual das segmentações (exemplo da imagem \textit{jarro} do conjunto de teste) utilizando as diferentes variantes.
+  }
+  \label{fig:comparison_test_jarro}
+\end{figure}
+
+\section{Resultados}
+A 6 imagens no conjunto de teste foram testadas e avaliadas usando a métrica Dice
+para medir a sobreposição entre a segmentação obtida e o ground-truth
+fornecido.
+A tabela \ref{tab:test} apresenta os resultados obtidos neste teste.
+
+\begin{table}[h]
+\centering
+\caption{Dice médio por variante -- conjunto \texttt{test}}
+\label{tab:test}
+\begin{tabular}{lc}
+\toprule
+Variante & Dice médio \\
+\midrule
+w1 & 0.947678 \\
+w2 & 0.947678 \\
+w3 & 0.862027 \\
+w4 & 0.897862 \\
+w5 & 0.948472 \\
+w6 & 0.952235 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Também foi avaliada uma base de imagens do Geostar que possui um conjunto variado de imagens. No total foram avaliadas 151 imagens e o dice médio foi calculado para cada variante. Os resultados estão na Tabela \ref{tab:geostar}.
+
+\begin{table}[h]
+\centering
+\caption{Dice médio por variante -- conjunto \texttt{geostar}}
+\label{tab:geostar}
+\begin{tabular}{lc}
+\toprule
+Variante & Dice médio \\
+\midrule
+w1 & 0.690034 \\
+w2 & 0.690034 \\
+w3 & 0.608787 \\
+w4 & 0.758536 \\
+w5 & 0.701537 \\
+w6 & 0.605204 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os resultados mostram que, para o conjunto de teste, as variantes $w_1$ apresentam o mesmo número de Dice médio, como observado na análise qualitativa. A variante $w_3$ apresenta o pior desempenho, o que é consistente com a análise visual que mostrou falhas de segmentação nessa variante. As variantes $w_4$, $w_5$ e $w_6$ apresentam resultados intermediários, com $w_6$ sendo a melhor entre elas.
+
+No conjunto \texttt{geostar}, os valores de Dice médio são significativamente mais baixos para todas as variantes, indicando que a segmentação foi menos eficaz nesse conjunto. A variante $w_4$ se destaca como a melhor nesse cenário, sugerindo que a adição do termo de diferença de intensidade entre pixels vizinhos pode ter ajudado a capturar melhor as características dos objetos nesse conjunto mais desafiador.
+
+
+\section{Conclusão e trabalhos futuros}
+Os experimentos apresentam comportamento contrastante entre as duas
+bases avaliadas: enquanto no conjunto de teste algumas variantes
+atingem Dice médio muito alto (indicando boa concordância com o
+ground-truth), na base \texttt{geostar} quase todas as variantes falham em
+atingir valores satisfatórios. Possíveis causas incluem diferenças de
+qualidade das imagens, diversidade de objetos, sementes não
+representativas e características locais que não são capturadas pela
+função de custo usada.
+
+Possíveis trabalhos futuros incluem:
+\begin{itemize}
+  \item Investigar a causa da similaridade entre os resultados das variantes $w_1$ e $w_2$;
+  \item Avaliar a performance com diferentes tipos de sementes para cada imagem;
+  \item Extrair e comparar métricas adicionais (IoU por objeto, análise da superfície de contorno);
+  \item Experimentar combinações de características (e.g., texturas,
+  gradientes) ou normalizações no cálculo do custo das arestas;
+\end{itemize}
+
+No geral, a implementação realizada mostrou-se bastante competente em se aproximar do resultado obtido no MIse com a implementação original da DynamicIFT, uma técnica promissora para segmentação
+de imagens, mas a escolha da variante para cada imagem e a qualidade das sementes são
+cruciais para o sucesso da segmentação.
+
+
+\end{document}
